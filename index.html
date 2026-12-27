@@ -1,431 +1,380 @@
-import { useState, useRef, useEffect } from "react";
-
-const CONFIG = {
-  brandName: "ENG MOHAMED OSMAN",
-  developerName: "اسم المطور",
-  tripTitle: "رحلة الجيزة",
-  pricePerPerson: 500,
-  instapayNumber: "01000000000",
-  cashNumber: "01000000000",
-  apiBaseUrl: "/api", // اربطه بسيرفر أو Supabase Edge Functions
-};
-
-export default function App() {
-  const [route, setRoute] = useState(window.location.hash || "#top");
-
-  useEffect(() => {
-    const onHashChange = () => setRoute(window.location.hash || "#top");
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
-  }, []);
-
-  if (route === "#/admin") return <AdminDashboard />;
-  return <BookingPage />;
-}
-
-function BookingPage() {
-  const [form, setForm] = useState({
-    name: "",
-    city: "",
-    amount: "",
-    sender: "",
-    method: "instapay",
-    message: "",
-  });
-  const [file, setFile] = useState(null);
-  const [preview, setPreview] = useState("");
-  const [errors, setErrors] = useState({});
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(null);
-  const [submitError, setSubmitError] = useState(false);
-  const fileInputRef = useRef(null);
-
-  function handleFile(nextFile) {
-    if (preview) URL.revokeObjectURL(preview);
-    if (!nextFile) {
-      setFile(null);
-      setPreview("");
-      return;
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>رحلة الجيزة | ENG MOHAMED OSMAN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap');
+    body {
+      font-family: 'Cairo', system-ui, sans-serif;
+      background: #090c14;
+      color: #f8fafc;
     }
-    if (!nextFile.type.startsWith("image/")) {
-      setErrors((e) => ({ ...e, file: "الملف لازم يكون صورة (سكرين شوت التحويل)" }));
-      return;
+    .grad-bar {
+      background: linear-gradient(90deg, #2563eb, #06b6d4, #f97316, #ec4899);
     }
-    if (nextFile.size > 10 * 1024 * 1024) {
-      setErrors((e) => ({ ...e, file: "الصورة كبيرة أوي — خليها أقل من 10 ميجا" }));
-      return;
+    .grad-text {
+      background: linear-gradient(90deg, #60a5fa, #fb923c, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
-    setFile(nextFile);
-    setPreview(URL.createObjectURL(nextFile));
-    setErrors((e) => ({ ...e, file: undefined }));
-  }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+  <div id="app"></div>
 
-  function validate() {
-    const err = {};
-    if (!form.name.trim()) err.name = "اكتب اسمك بالكامل";
-    if (!form.city.trim()) err.city = "اكتب جاي منين";
-    if (!form.amount || Number(form.amount) <= 0) err.amount = "اكتب المبلغ اللي حوّلته";
-    if (form.sender.replace(/\D/g, "").length < 8) err.sender = "اكتب الرقم اللي حوّلت منه صح";
-    if (!file) err.file = "ارفع صورة التحويل";
-    return err;
-  }
+  <script>
+    const CONFIG = {
+      brandName: "ENG MOHAMED OSMAN",
+      developerName: "عٰٓبٰډوٛꪆأإ أإݪـححَ͡حـأإڪكمٛ",
+      tripTitle: "رحلة الجيزة",
+      pricePerPerson: 500,
+      instapayNumber: "01000000000",
+      cashNumber: "01000000000",
+      adminPass: "123456"
+    };
 
-  async function handleSubmit(e) {
-    e.preventDefault();
-    setSubmitError(false);
-    const err = validate();
-    setErrors(err);
-    if (Object.keys(err).length > 0) return;
+    const KEYS = {
+      transfers: "giza_dark_transfers_v1",
+      cash: "giza_dark_cash_v1",
+      groups: "giza_dark_groups_v1",
+      auth: "giza_dark_admin_auth"
+    };
 
-    setSubmitting(true);
-    try {
-      const body = new FormData();
-      body.append("name", form.name.trim());
-      body.append("city", form.city.trim());
-      body.append("amount", String(Number(form.amount)));
-      body.append("sender_number", form.sender.trim());
-      body.append("method", form.method);
-      body.append(
-        "message",
-        form.message.trim() || `عايز اشارك ي ${CONFIG.brandName} — ${form.name.trim()}`
-      );
-      body.append("receipt", file);
+    const readList = (k) => {
+      try { return JSON.parse(localStorage.getItem(k) || "[]"); }
+      catch { return []; }
+    };
+    const writeList = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 
-      const res = await fetch(`${CONFIG.apiBaseUrl}/bookings`, {
-        method: "POST",
-        body,
+    function copyNum(val, btn) {
+      navigator.clipboard?.writeText(val).then(() => {
+        const prev = btn.innerText;
+        btn.innerText = "تم النسخ ✓";
+        setTimeout(() => { btn.innerText = prev; }, 2000);
       });
-      if (!res.ok) throw new Error("Request failed");
-
-      setSubmitted({ ...form });
-      setForm({ name: "", city: "", amount: "", sender: "", method: "instapay", message: "" });
-      handleFile(null);
-      if (fileInputRef.current) fileInputRef.current.value = "";
-    } catch {
-      setSubmitError(true);
-    } finally {
-      setSubmitting(false);
     }
-  }
 
-  return (
-    <div dir="rtl" className="min-h-screen bg-stone-100 text-slate-900">
-      <header className="sticky top-0 z-40 border-b border-slate-900/10 bg-white/90 backdrop-blur">
-        <div className="bg-slate-900 px-4 py-1.5 text-center text-xs font-semibold text-white">
-          المطور: {CONFIG.developerName}
-        </div>
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <a href="#top" className="font-extrabold tracking-wider" dir="ltr">
-            {CONFIG.brandName}
-          </a>
-          <nav className="flex items-center gap-2">
-            <a href="#pay" className="rounded-full px-3 py-2 text-sm font-semibold hover:bg-slate-900/5">
-              الدفع
+    function headerHTML() {
+      return `
+        <header class="sticky top-0 z-40 border-b border-white/10 bg-[#090c14]/90 backdrop-blur">
+          <div class="grad-bar px-4 py-1.5 text-center text-xs font-bold text-white">
+            المطور: ${CONFIG.developerName}
+          </div>
+          <div class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+            <a href="#/home" class="flex items-center gap-2.5">
+              <span class="grad-bar grid h-9 w-9 place-items-center rounded-xl font-black text-white">G</span>
+              <span dir="ltr" class="text-sm font-extrabold tracking-widest">${CONFIG.brandName}</span>
             </a>
-            <a href="#book" className="rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white">
-              احجز
-            </a>
-          </nav>
-        </div>
-      </header>
+            <nav class="flex items-center gap-2 text-sm font-bold">
+              <a href="#/home" class="rounded-full px-3 py-2 text-slate-300 hover:bg-white/10">الرئيسية</a>
+              <a href="#/group" class="rounded-full px-3 py-2 text-cyan-300 hover:bg-white/10">الإضافة في الجروب</a>
+              <a href="#/admin" class="grad-bar rounded-full px-4 py-2 text-white">لوحة الإدارة</a>
+            </nav>
+          </div>
+        </header>
+      `;
+    }
 
-      <main id="top" className="mx-auto max-w-6xl space-y-16 px-4 py-12">
-        <section className="grid items-center gap-8 lg:grid-cols-2">
-          <div className="space-y-4">
-            <h1 className="text-4xl font-extrabold">{CONFIG.tripTitle}</h1>
-            <p className="text-slate-600">
-              حوّل المبلغ على إنستاباي أو كاش، ارفع صورة التحويل، ومكانك يبقى مؤكد مع {CONFIG.brandName}.
-            </p>
-            <div className="inline-block rounded-full bg-white px-4 py-2 text-sm font-bold shadow-sm">
-              سعر الفرد: <span className="text-orange-600">{CONFIG.pricePerPerson} جنيه</span>
+    function footerHTML() {
+      return `
+        <footer class="mt-20 border-t border-white/10 bg-[#06080e]">
+          <div class="grad-bar h-1 w-full"></div>
+          <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-slate-400 sm:flex-row">
+            <span dir="ltr" class="font-bold text-white">${CONFIG.brandName}</span>
+            <div class="flex gap-4">
+              <a href="#/group" class="hover:text-white">جروب الولاد / البنات</a>
+              <a href="#/admin" class="hover:text-white">لوحة الإدارة</a>
             </div>
           </div>
-          <img
-            src="/generated/hero.webp"
-            alt="أهرامات الجيزة والنيل وقت الغروب"
-            className="aspect-[4/3] w-full rounded-3xl object-cover shadow"
-          />
-        </section>
+        </footer>
+      `;
+    }
 
-        <section id="pay" className="grid gap-4 md:grid-cols-2">
-          <PaymentCard title="إنستاباي" hint="حوّل من تطبيق البنك" number={CONFIG.instapayNumber} />
-          <PaymentCard title="كاش" hint="تحويل كاش" number={CONFIG.cashNumber} />
-        </section>
-
-        <section id="book" className="rounded-3xl bg-white p-6 shadow-sm sm:p-8">
-          <h2 className="text-2xl font-extrabold">ابعت بيانات التحويل</h2>
-
-          {submitted ? (
-            <div className="mt-6 space-y-3 rounded-2xl bg-emerald-50 p-6">
-              <h3 className="text-lg font-bold text-emerald-900">وصلت بياناتك</h3>
-              <p className="text-sm text-emerald-800">
-                {CONFIG.brandName} هيراجع التحويل ويتواصل معاك في أقرب وقت.
+    function renderHome() {
+      document.getElementById("app").innerHTML = `
+        ${headerHTML()}
+        <main class="mx-auto max-w-6xl space-y-16 px-4 py-12">
+          <section class="grid items-center gap-8 lg:grid-cols-2">
+            <div class="space-y-5">
+              <span class="inline-block rounded-full border border-cyan-400/30 bg-cyan-500/10 px-4 py-1 text-xs font-bold text-cyan-300">
+                ${CONFIG.tripTitle} · نسخة داكنة
+              </span>
+              <h1 class="grad-text text-5xl font-black leading-tight">${CONFIG.tripTitle}</h1>
+              <p class="text-lg text-slate-300">
+                احجز مكانك مع <span dir="ltr" class="font-bold text-white">${CONFIG.brandName}</span> عن طريق إنستاباي أو كاش مع رفع صورة التحويل، أو سجل طلب حجز نقدي، واطلب الانضمام لجروب الولاد أو البنات.
               </p>
-              <button
-                type="button"
-                onClick={() => setSubmitted(null)}
-                className="rounded-full bg-emerald-700 px-4 py-2 text-sm font-bold text-white"
-              >
-                إرسال طلب تاني
-              </button>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-4 sm:grid-cols-2">
-              <Field label="الاسم بالكامل" error={errors.name}>
-                <input
-                  className="w-full rounded-xl border p-3"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="اكتب اسمك"
-                />
-              </Field>
-
-              <Field label="جايب منين؟" error={errors.city}>
-                <input
-                  className="w-full rounded-xl border p-3"
-                  value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })}
-                  placeholder="المدينة أو المنطقة"
-                />
-              </Field>
-
-              <Field label="المبلغ اللي حوّلته (جنيه)" error={errors.amount}>
-                <input
-                  type="number"
-                  min={1}
-                  className="w-full rounded-xl border p-3"
-                  value={form.amount}
-                  onChange={(e) => setForm({ ...form, amount: e.target.value })}
-                  placeholder={`مثال: ${CONFIG.pricePerPerson}`}
-                />
-              </Field>
-
-              <Field label="الرقم اللي حوّلت منه" error={errors.sender}>
-                <input
-                  className="w-full rounded-xl border p-3"
-                  value={form.sender}
-                  onChange={(e) => setForm({ ...form, sender: e.target.value })}
-                  placeholder="01xxxxxxxxx"
-                />
-              </Field>
-
-              <Field label="حوّلت عن طريق">
-                <select
-                  className="w-full rounded-xl border p-3"
-                  value={form.method}
-                  onChange={(e) => setForm({ ...form, method: e.target.value })}
-                >
-                  <option value="instapay">إنستاباي</option>
-                  <option value="cash">كاش</option>
-                </select>
-              </Field>
-
-              <Field label="صورة التحويل (سكرين شوت)" error={errors.file}>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) => handleFile(e.target.files?.[0] || null)}
-                  className="w-full rounded-xl border p-2.5"
-                />
-                {preview && (
-                  <div className="mt-2 flex items-center gap-3">
-                    <img src={preview} alt="معاينة صورة التحويل" className="h-16 w-16 rounded-lg object-cover" />
-                    <button type="button" onClick={() => handleFile(null)} className="text-xs font-bold text-red-600">
-                      حذف الصورة
-                    </button>
-                  </div>
-                )}
-              </Field>
-
-              <div className="sm:col-span-2">
-                <Field label="رسالة (اختياري)">
-                  <textarea
-                    rows={3}
-                    className="w-full rounded-xl border p-3"
-                    value={form.message}
-                    onChange={(e) => setForm({ ...form, message: e.target.value })}
-                    placeholder={`عايز اشارك ي ${CONFIG.brandName}`}
-                  />
-                </Field>
+              <div class="flex flex-wrap gap-3">
+                <a href="#booking" class="grad-bar rounded-full px-6 py-3 font-bold text-white">احجز الآن</a>
+                <a href="#/group" class="rounded-full border border-white/20 bg-white/5 px-6 py-3 font-bold text-white hover:bg-white/10">الإضافة في الجروب</a>
               </div>
+              <div class="inline-block rounded-full border border-orange-400/30 bg-orange-500/10 px-4 py-2 text-sm font-bold text-orange-300">
+                سعر الفرد: ${CONFIG.pricePerPerson} جنيه
+              </div>
+            </div>
+            <div class="overflow-hidden rounded-3xl border border-white/15 shadow-2xl">
+              <img src="https://images.unsplash.com/photo-1539650116574-8efeb43e2750?auto=format&fit=crop&w=1200&q=80"
+                   alt="أهرامات الجيزة" class="aspect-[4/3] w-full object-cover" />
+            </div>
+          </section>
 
-              {submitError && (
-                <p className="sm:col-span-2 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">
-                  حصلت مشكلة والإرسال مكملش. جرّب تاني.
-                </p>
-              )}
+          <section class="grid gap-5 md:grid-cols-2">
+            <div class="glass-card rounded-3xl p-6">
+              <span class="rounded-full bg-blue-600 px-3 py-1 text-xs font-bold text-white">إنستاباي</span>
+              <p dir="ltr" class="mt-4 text-right text-3xl font-black">${CONFIG.instapayNumber}</p>
+              <div class="mt-5 flex gap-3">
+                <button onclick="copyNum('${CONFIG.instapayNumber}', this)" class="rounded-full bg-blue-600 px-5 py-2.5 text-sm font-bold text-white">نسخ الرقم</button>
+                <a href="tel:${CONFIG.instapayNumber}" class="rounded-full border border-white/20 px-5 py-2.5 text-sm font-bold">اتصال</a>
+              </div>
+            </div>
+            <div class="glass-card rounded-3xl p-6">
+              <span class="rounded-full bg-orange-600 px-3 py-1 text-xs font-bold text-white">كاش</span>
+              <p dir="ltr" class="mt-4 text-right text-3xl font-black">${CONFIG.cashNumber}</p>
+              <div class="mt-5 flex gap-3">
+                <button onclick="copyNum('${CONFIG.cashNumber}', this)" class="rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white">نسخ الرقم</button>
+                <a href="tel:${CONFIG.cashNumber}" class="rounded-full border border-white/20 px-5 py-2.5 text-sm font-bold">اتصال</a>
+              </div>
+            </div>
+          </section>
 
-              <button
-                type="submit"
-                disabled={submitting}
-                className="sm:col-span-2 rounded-full bg-blue-600 py-3 font-bold text-white disabled:opacity-60"
-              >
-                {submitting ? "جاري الإرسال..." : "إرسال بيانات التحويل"}
-              </button>
+          <section id="booking" class="glass-card rounded-3xl p-6 sm:p-8">
+            <div class="mb-6 flex flex-wrap gap-2">
+              <button id="tabTransfer" onclick="switchBookTab('transfer')" class="grad-bar rounded-full px-5 py-2.5 text-sm font-bold text-white">تحويل بصورة إيصال</button>
+              <button id="tabCash" onclick="switchBookTab('cash')" class="rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-bold text-slate-200">حجز نقدي</button>
+            </div>
+
+            <form id="transferForm" class="grid gap-4 sm:grid-cols-2">
+              <input id="t-name" required placeholder="الاسم بالكامل" class="rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm" />
+              <input id="t-city" required placeholder="جاي منين؟" class="rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm" />
+              <input id="t-amount" type="number" min="1" required placeholder="المبلغ (جنيه)" class="rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm" />
+              <input id="t-sender" required placeholder="الرقم اللي حوّلت منه" class="rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm" />
+              <select id="t-method" class="rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm">
+                <option value="instapay">إنستاباي</option>
+                <option value="cash">كاش</option>
+              </select>
+              <input id="t-file" type="file" accept="image/*" required class="rounded-xl border border-white/15 bg-slate-900/80 p-2.5 text-sm" />
+              <textarea id="t-msg" rows="2" placeholder="رسالة اختيارية" class="sm:col-span-2 rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm"></textarea>
+              <button type="submit" class="grad-bar sm:col-span-2 rounded-full py-3 font-bold text-white">إرسال طلب التحويل</button>
             </form>
-          )}
-        </section>
-      </main>
 
-      <footer className="border-t bg-white py-6 text-center text-sm text-slate-600">
-        <a href="#/admin" className="font-semibold underline">
-          لوحة الإدارة
-        </a>
-      </footer>
-    </div>
-  );
-}
+            <form id="cashForm" class="hidden grid gap-4 sm:grid-cols-2">
+              <input id="c-name" required placeholder="الاسم بالكامل" class="rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm" />
+              <input id="c-phone" required placeholder="رقم الموبايل" class="rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm" />
+              <input id="c-count" type="number" min="1" value="1" required placeholder="عدد الأفراد" class="rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm" />
+              <input id="c-note" placeholder="ملاحظات أو نقطة التجمع" class="rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm" />
+              <button type="submit" class="rounded-full bg-orange-600 py-3 font-bold text-white sm:col-span-2">تأكيد طلب النقدي</button>
+            </form>
 
-function PaymentCard({ title, hint, number }) {
-  const [copied, setCopied] = useState(false);
+            <p id="bookStatus" class="mt-4 hidden rounded-xl bg-emerald-500/15 p-3 text-sm font-bold text-emerald-300"></p>
+          </section>
+        </main>
+        ${footerHTML()}
+      `;
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(number);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2200);
-    } catch {
-      setCopied(false);
-    }
-  }
+      window.switchBookTab = (mode) => {
+        const isT = mode === "transfer";
+        document.getElementById("transferForm").classList.toggle("hidden", !isT);
+        document.getElementById("cashForm").classList.toggle("hidden", isT);
+        document.getElementById("tabTransfer").className = isT
+          ? "grad-bar rounded-full px-5 py-2.5 text-sm font-bold text-white"
+          : "rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-bold text-slate-200";
+        document.getElementById("tabCash").className = !isT
+          ? "rounded-full bg-orange-600 px-5 py-2.5 text-sm font-bold text-white"
+          : "rounded-full border border-white/20 bg-white/5 px-5 py-2.5 text-sm font-bold text-slate-200";
+      };
 
-  return (
-    <div className="rounded-3xl border bg-white p-6 shadow-sm">
-      <div className="font-bold">{title}</div>
-      <div dir="ltr" className="mt-3 text-right text-2xl font-extrabold tabular-nums">
-        {number}
-      </div>
-      <p className="mt-1 text-sm text-slate-500">{hint}</p>
-      <div className="mt-4 flex gap-2">
-        <button type="button" onClick={copy} className="rounded-full bg-slate-900 px-4 py-2 text-sm font-bold text-white">
-          {copied ? "تم النسخ" : "نسخ الرقم"}
-        </button>
-        <a href={`tel:${number}`} className="rounded-full border px-4 py-2 text-sm font-bold">
-          اتصال
-        </a>
-      </div>
-    </div>
-  );
-}
-
-function Field({ label, error, children }) {
-  return (
-    <div className="space-y-1.5">
-      <label className="block text-sm font-bold">{label}</label>
-      {children}
-      {error && <p className="text-xs font-semibold text-red-600">{error}</p>}
-    </div>
-  );
-}
-
-function AdminDashboard() {
-  const [token, setToken] = useState(() => localStorage.getItem("admin_token") || "");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [items, setItems] = useState([]);
-  const [error, setError] = useState("");
-
-  async function login(e) {
-    e.preventDefault();
-    setError("");
-    try {
-      const res = await fetch(`${CONFIG.apiBaseUrl}/admin/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
+      document.getElementById("transferForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const file = document.getElementById("t-file").files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const list = readList(KEYS.transfers);
+          list.unshift({
+            id: Date.now(),
+            name: document.getElementById("t-name").value.trim(),
+            city: document.getElementById("t-city").value.trim(),
+            amount: Number(document.getElementById("t-amount").value),
+            sender: document.getElementById("t-sender").value.trim(),
+            method: document.getElementById("t-method").value,
+            message: document.getElementById("t-msg").value.trim(),
+            image: reader.result,
+            status: "قيد المراجعة"
+          });
+          writeList(KEYS.transfers, list);
+          e.target.reset();
+          const st = document.getElementById("bookStatus");
+          st.innerText = "تم إرسال طلب التحويل بنجاح.";
+          st.classList.remove("hidden");
+        };
+        reader.readAsDataURL(file);
       });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      localStorage.setItem("admin_token", data.token);
-      setToken(data.token);
-    } catch {
-      setError("اسم المستخدم أو الباسورد غلط");
-    }
-  }
 
-  async function loadBookings(authToken) {
-    setError("");
-    try {
-      const res = await fetch(`${CONFIG.apiBaseUrl}/bookings`, {
-        headers: { Authorization: `Bearer ${authToken}` },
+      document.getElementById("cashForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const list = readList(KEYS.cash);
+        list.unshift({
+          id: Date.now(),
+          name: document.getElementById("c-name").value.trim(),
+          phone: document.getElementById("c-phone").value.trim(),
+          count: Number(document.getElementById("c-count").value),
+          note: document.getElementById("c-note").value.trim(),
+          status: "قيد المراجعة"
+        });
+        writeList(KEYS.cash, list);
+        e.target.reset();
+        const st = document.getElementById("bookStatus");
+        st.innerText = "تم تسجيل طلب الحجز النقدي بنجاح.";
+        st.classList.remove("hidden");
       });
-      if (!res.ok) throw new Error();
-      const data = await res.json();
-      setItems(data.items || []);
-    } catch {
-      setError("حصلت مشكلة في تحميل الطلبات.");
     }
-  }
 
-  useEffect(() => {
-    if (token) loadBookings(token);
-  }, [token]);
-
-  if (!token) {
-    return (
-      <div dir="rtl" className="mx-auto max-w-md px-4 py-16">
-        <form onSubmit={login} className="space-y-4 rounded-3xl bg-white p-6 shadow">
-          <h1 className="text-xl font-extrabold">تسجيل الدخول</h1>
-          {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
-          <input
-            className="w-full rounded-xl border p-3"
-            placeholder="البريد الإلكتروني"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-          <input
-            type="password"
-            className="w-full rounded-xl border p-3"
-            placeholder="الباسورد"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-          <button className="w-full rounded-full bg-slate-900 py-3 font-bold text-white">دخول</button>
-        </form>
-      </div>
-    );
-  }
-
-  return (
-    <div dir="rtl" className="mx-auto max-w-5xl space-y-6 px-4 py-10">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-extrabold">طلبات التحويل ({items.length})</h1>
-        <div className="flex gap-2">
-          <button onClick={() => loadBookings(token)} className="rounded-full border px-4 py-2 text-sm font-bold">
-            تحديث
-          </button>
-          <button
-            onClick={() => {
-              localStorage.removeItem("admin_token");
-              setToken("");
-            }}
-            className="rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white"
-          >
-            خروج
-          </button>
-        </div>
-      </div>
-
-      {error && <p className="text-sm font-semibold text-red-600">{error}</p>}
-
-      <div className="grid gap-4">
-        {items.map((item) => (
-          <div key={item.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-4 shadow-sm">
-            <div>
-              <div className="font-bold">{item.name} — {item.city}</div>
-              <div className="text-sm text-slate-600">
-                {item.amount} جنيه | {item.method} | من: {item.sender_number}
+    function renderGroupPage() {
+      document.getElementById("app").innerHTML = `
+        ${headerHTML()}
+        <main class="mx-auto max-w-xl px-4 py-14">
+          <div class="glass-card rounded-3xl p-6 sm:p-8">
+            <h1 class="grad-text text-3xl font-black">الإضافة في الجروب</h1>
+            <p class="mt-2 text-sm text-slate-300">اختر الجروب المناسب واكتب بياناتك لإضافتك.</p>
+            <form id="groupForm" class="mt-6 space-y-4">
+              <div class="grid grid-cols-2 gap-3">
+                <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-blue-400/40 bg-blue-500/10 p-3 font-bold">
+                  <input type="radio" name="gender" value="ولاد" checked /> جروب الولاد
+                </label>
+                <label class="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-pink-400/40 bg-pink-500/10 p-3 font-bold">
+                  <input type="radio" name="gender" value="بنات" /> جروب البنات
+                </label>
               </div>
-            </div>
-            {item.receipt_url && (
-              <a href={item.receipt_url} target="_blank" rel="noreferrer" className="text-sm font-bold text-blue-600 underline">
-                فتح صورة التحويل
-              </a>
-            )}
+              <input id="g-name" required placeholder="الاسم بالكامل" class="w-full rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm" />
+              <input id="g-phone" required placeholder="رقم واتساب / موبايل" class="w-full rounded-xl border border-white/15 bg-slate-900/80 p-3 text-sm" />
+              <button class="grad-bar w-full rounded-full py-3 font-bold text-white">إرسال طلب الإضافة</button>
+            </form>
+            <p id="g-status" class="mt-4 hidden rounded-xl bg-emerald-500/15 p-3 text-sm font-bold text-emerald-300"></p>
           </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+        </main>
+        ${footerHTML()}
+      `;
+
+      document.getElementById("groupForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const gender = document.querySelector('input[name="gender"]:checked').value;
+        const list = readList(KEYS.groups);
+        list.unshift({
+          id: Date.now(),
+          gender,
+          name: document.getElementById("g-name").value.trim(),
+          phone: document.getElementById("g-phone").value.trim(),
+          status: "في الانتظار"
+        });
+        writeList(KEYS.groups, list);
+        e.target.reset();
+        const st = document.getElementById("g-status");
+        st.innerText = `تم تسجيل طلب إضافتك في جروب ${gender}.`;
+        st.classList.remove("hidden");
+      });
+    }
+
+    function renderAdmin(activeTab = "transfers") {
+      const authed = sessionStorage.getItem(KEYS.auth) === "1";
+      if (!authed) {
+        document.getElementById("app").innerHTML = `
+          ${headerHTML()}
+          <main class="mx-auto max-w-md px-4 py-16">
+            <form id="admLogin" class="glass-card space-y-4 rounded-3xl p-6">
+              <h1 class="text-2xl font-black">دخول لوحة الإدارة</h1>
+              <input id="adm-pass" type="password" required placeholder="كلمة المرور" class="w-full rounded-xl border border-white/15 bg-slate-900 p-3 text-sm" />
+              <p id="adm-err" class="hidden text-xs font-bold text-red-400">كلمة المرور غير صحيحة</p>
+              <button class="grad-bar w-full rounded-full py-3 font-bold text-white">دخول</button>
+            </form>
+          </main>
+        `;
+        document.getElementById("admLogin").addEventListener("submit", (e) => {
+          e.preventDefault();
+          if (document.getElementById("adm-pass").value === CONFIG.adminPass) {
+            sessionStorage.setItem(KEYS.auth, "1");
+            renderAdmin("transfers");
+          } else {
+            document.getElementById("adm-err").classList.remove("hidden");
+          }
+        });
+        return;
+      }
+
+      const transfers = readList(KEYS.transfers);
+      const cash = readList(KEYS.cash);
+      const groups = readList(KEYS.groups);
+
+      const listMap = {
+        transfers: { key: KEYS.transfers, items: transfers },
+        cash: { key: KEYS.cash, items: cash },
+        groups: { key: KEYS.groups, items: groups }
+      };
+
+      const current = listMap[activeTab] || listMap.transfers;
+
+      document.getElementById("app").innerHTML = `
+        ${headerHTML()}
+        <main class="mx-auto max-w-6xl space-y-6 px-4 py-10">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h1 class="text-3xl font-black">لوحة الإدارة</h1>
+            <button onclick="sessionStorage.removeItem('${KEYS.auth}'); router();" class="rounded-full bg-red-600 px-4 py-2 text-sm font-bold text-white">خروج</button>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="renderAdmin('transfers')" class="rounded-full px-5 py-2 text-sm font-bold ${activeTab==='transfers'?'grad-bar text-white':'glass-card text-slate-300'}">طلبات التحويل (${transfers.length})</button>
+            <button onclick="renderAdmin('cash')" class="rounded-full px-5 py-2 text-sm font-bold ${activeTab==='cash'?'grad-bar text-white':'glass-card text-slate-300'}">نقدي (${cash.length})</button>
+            <button onclick="renderAdmin('groups')" class="rounded-full px-5 py-2 text-sm font-bold ${activeTab==='groups'?'grad-bar text-white':'glass-card text-slate-300'}">الإضافة في الجروب (${groups.length})</button>
+          </div>
+
+          <div class="grid gap-4">
+            ${current.items.length === 0 ? `<div class="glass-card rounded-2xl p-8 text-center text-slate-400">لا توجد طلبات في هذا القسم</div>` : current.items.map(item => `
+              <div class="glass-card flex flex-wrap items-center justify-between gap-4 rounded-2xl p-4">
+                <div class="space-y-1">
+                  <div class="font-bold text-white">${item.name} <span class="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-cyan-300">${item.status || ""}</span></div>
+                  ${activeTab === "transfers" ? `<div class="text-sm text-slate-300">${item.city} · ${item.amount} جنيه · ${item.method} · من: ${item.sender}</div>` : ""}
+                  ${activeTab === "cash" ? `<div class="text-sm text-slate-300">موبايل: ${item.phone} · عدد: ${item.count} · ${item.note || ""}</div>` : ""}
+                  ${activeTab === "groups" ? `<div class="text-sm text-slate-300">جروب: ${item.gender} · موبايل: ${item.phone}</div>` : ""}
+                </div>
+                <div class="flex items-center gap-2">
+                  ${item.image ? `<a href="${item.image}" target="_blank" class="rounded-full bg-blue-600 px-3 py-1.5 text-xs font-bold text-white">صورة الإيصال</a>` : ""}
+                  <button onclick="confirmRow('${current.key}', ${item.id}, '${activeTab}')" class="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white">تأكيد</button>
+                  <button onclick="deleteRow('${current.key}', ${item.id}, '${activeTab}')" class="rounded-full bg-red-600/80 px-3 py-1.5 text-xs font-bold text-white">حذف</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </main>
+      `;
+    }
+
+    window.confirmRow = (key, id, tab) => {
+      const updated = readList(key).map(x => x.id === id ? { ...x, status: "مؤكد ✓" } : x);
+      writeList(key, updated);
+      renderAdmin(tab);
+    };
+
+    window.deleteRow = (key, id, tab) => {
+      if (!confirm("حذف الطلب؟")) return;
+      writeList(key, readList(key).filter(x => x.id !== id));
+      renderAdmin(tab);
+    };
+
+    function router() {
+      const h = window.location.hash;
+      if (h === "#/admin") renderAdmin("transfers");
+      else if (h === "#/group") renderGroupPage();
+      else renderHome();
+    }
+
+    window.addEventListener("hashchange", router);
+    router();
+  </script>
+</body>
+</html>
