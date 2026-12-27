@@ -1,0 +1,195 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رحلة الجيزة | ENG MOHAMED OSMAN</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+
+:root {
+  --bg:#080d19;
+  --panel:#111b2d;
+  --blue:#2678ff;
+  --cyan:#24d5dc;
+  --white:#f5f7ff;
+  --muted:#a5b1c7;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:var(--bg);color:var(--white);
+ font-family:'Cairo',sans-serif;
+}
+header{
+ padding:18px 6%;display:flex;align-items:center;
+ justify-content:space-between;gap:12px;
+ border-bottom:1px solid #26334b;
+ background:#0b1322;
+ position:sticky;top:0;z-index:10;
+}
+.logo{font-size:19px;font-weight:800}
+.logo span{color:var(--cyan)}
+nav{display:flex;gap:18px;flex-wrap:wrap}
+nav a{color:#dce7fa;text-decoration:none;font-size:13px}
+.hero{
+ padding:75px 20px 65px;text-align:center;
+ background:radial-gradient(ellipse at top,#183b70 0%,#0b1528 55%,#080d19 100%);
+}
+.tag{
+ display:inline-block;padding:7px 18px;border-radius:30px;
+ border:1px solid #315d91;color:var(--cyan);font-size:13px;
+}
+h1{font-size:clamp(30px,7vw,52px);line-height:1.5;margin:22px 0 8px}
+h1 span{color:var(--cyan)}
+.hero p{color:var(--muted);max-width:600px;margin:12px auto 25px}
+.btn{
+ display:inline-block;background:linear-gradient(100deg,#2678ff,#20c7d5);
+ color:white;padding:12px 24px;border:0;border-radius:12px;
+ text-decoration:none;font-family:inherit;font-weight:700;
+ cursor:pointer;
+}
+section{padding:48px 6%;max-width:1100px;margin:auto}
+.section-title{text-align:center;margin-bottom:28px}
+.section-title h2{font-size:26px;margin:0}
+.section-title p{color:var(--muted);font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:17px}
+.card{
+ background:linear-gradient(145deg,#14233a,#0e1728);
+ border:1px solid #263c5c;border-radius:17px;padding:23px;
+}
+.card .symbol{font-size:29px}
+.card h3{margin:10px 0}
+.card p{color:var(--muted);font-size:14px;line-height:1.8}
+.formbox{
+ max-width:620px;margin:auto;background:var(--panel);
+ border:1px solid #263c5c;border-radius:18px;padding:24px;
+}
+label{display:block;margin:13px 0 6px;font-size:14px}
+input,select,textarea{
+ width:100%;padding:13px;border-radius:10px;
+ border:1px solid #344762;background:#091323;color:white;
+ font-family:inherit;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--cyan)}
+.formbox button{width:100%;margin-top:18px}
+.note{color:var(--muted);font-size:12px;line-height:1.8}
+footer{
+ text-align:center;padding:30px 15px;border-top:1px solid #26334b;
+ color:var(--muted);font-size:13px;
+}
+footer strong{color:var(--cyan)}
+@media(max-width:600px){
+ header{align-items:flex-start;flex-direction:column}
+ nav{gap:12px}
+ section{padding:38px 18px}
+ .hero{padding:55px 18px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">رحلة <span>الجيزة</span> ✦</div>
+ <nav>
+  <a href="#home">الرئيسية</a>
+  <a href="#services">الخدمات</a>
+  <a href="#request">طلب تحويل</a>
+  <a href="#track">متابعة الطلب</a>
+ </nav>
+</header>
+
+<div class="hero" id="home">
+ <span class="tag">مرحباً بكم في رحلة الجيزة</span>
+ <h1>أهلاً بك في <span>رحلة الجيزة</span></h1>
+ <p>منصتك لمتابعة الطلبات والتحويلات بكل سهولة وتنظيم.</p>
+ <a class="btn" href="#services">اكتشف خدماتنا</a>
+</div>
+
+<section id="services">
+ <div class="section-title">
+  <h2>خدمات الموقع</h2>
+  <p>كل ما تحتاجه في مكان واحد</p>
+ </div>
+ <div class="cards">
+  <div class="card">
+   <div class="symbol">💳</div>
+   <h3>طلبات التحويل</h3>
+   <p>واجهة مخصصة لتسجيل بيانات طلب التحويل.</p>
+   <a class="btn" href="#request">تقديم طلب</a>
+  </div>
+  <div class="card">
+   <div class="symbol">🔎</div>
+   <h3>متابعة الطلب</h3>
+   <p>واجهة للاستعلام عن حالة طلبك باستخدام رقم الطلب.</p>
+   <a class="btn" href="#track">متابعة الآن</a>
+  </div>
+  <div class="card">
+   <div class="symbol">🛡️</div>
+   <h3>خدمة منظمة</h3>
+   <p>تصميم بسيط وسهل الاستخدام من الهاتف والكمبيوتر.</p>
+  </div>
+ </div>
+</section>
+
+<section id="request">
+ <div class="section-title">
+  <h2>تقديم طلب تحويل</h2>
+  <p>املأ البيانات المطلوبة</p>
+ </div>
+ <div class="formbox">
+  <form id="requestForm">
+   <label>الاسم بالكامل</label>
+   <input required placeholder="اكتب اسمك">
+   <label>رقم الهاتف</label>
+   <input required type="tel" placeholder="رقم الهاتف">
+   <label>قيمة التحويل</label>
+   <input required type="number" min="1" placeholder="المبلغ">
+   <label>طريقة التحويل</label>
+   <select required>
+    <option value="">اختر طريقة التحويل</option>
+    <option>محفظة إلكترونية</option>
+    <option>تحويل بنكي</option>
+    <option>طريقة أخرى</option>
+   </select>
+   <label>ملاحظات</label>
+   <textarea rows="3" placeholder="ملاحظات إضافية"></textarea>
+   <button class="btn" type="submit">إرسال الطلب</button>
+   <p class="note">هذه واجهة تجريبية. لن يتم حفظ الطلب أو إرسال بياناته حتى نربط الموقع بقاعدة بيانات آمنة.</p>
+  </form>
+ </div>
+</section>
+
+<section id="track">
+ <div class="section-title">
+  <h2>متابعة الطلب</h2>
+  <p>واجهة الاستعلام عن طلبك</p>
+ </div>
+ <div class="formbox">
+  <form id="trackForm">
+   <label>رقم الطلب</label>
+   <input required placeholder="أدخل رقم الطلب">
+   <button class="btn" type="submit">استعلام</button>
+   <p class="note">سيتم تفعيل الاستعلام الحقيقي بعد إعداد قاعدة البيانات.</p>
+  </form>
+ </div>
+</section>
+
+<footer>
+ <strong>رحلة الجيزة</strong>
+ <p>ENG MOHAMED OSMAN</p>
+ جميع الحقوق محفوظة © 2026
+</footer>
+
+<script>
+document.getElementById('requestForm').addEventListener('submit',function(e){
+ e.preventDefault();
+ alert('هذه نسخة تجريبية. سيتم تفعيل إرسال الطلبات بعد ربط قاعدة البيانات.');
+});
+document.getElementById('trackForm').addEventListener('submit',function(e){
+ e.preventDefault();
+ alert('سيتم تفعيل متابعة الطلبات في المرحلة القادمة.');
+});
+</script>
+</body>
+</html>
